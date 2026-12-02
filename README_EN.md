@@ -276,10 +276,10 @@ The hook configuration enters the thread runtime environment when the Codex thre
 
 ## Windows PowerShell Command Syntax
 
-When a Windows session uses PowerShell to execute a command hook, `commandWindows` must begin with the PowerShell invocation operator `&`:
+When a Windows session uses PowerShell to execute a command hook, `commandWindows` must begin with the PowerShell invocation operator `&` and explicitly propagate the child process exit code:
 
 ```json
-"commandWindows": "& \"C:\\Users\\Cary\\.codex\\doc_rag\\.venv\\Scripts\\python.exe\" \"C:\\Users\\Cary\\.codex\\doc_rag\\session_hook.py\""
+"commandWindows": "& \"C:\\Users\\Cary\\.codex\\doc_rag\\.venv\\Scripts\\python.exe\" \"C:\\Users\\Cary\\.codex\\doc_rag\\tool_guard.py\"; exit $LASTEXITCODE"
 ```
 
 If `&` is omitted, PowerShell treats the first quoted path as an expression and exits directly before Python starts. This appears in app-server as:
@@ -290,10 +290,9 @@ hook/started
 → entries=[{kind:error,text:"hook exited with code 1"}]
 ```
 
-At this point, `session-hook.log` has no new entry because `session_hook.py` has not yet received stdin.
+At this point, `tool_guard.py` has not yet received stdin.
 
-The `commandWindows` value for `PreToolUse` must also end with
-`; exit $LASTEXITCODE`. Otherwise, PowerShell converts `tool_guard.py`'s
+If `; exit $LASTEXITCODE` is omitted, PowerShell converts `tool_guard.py`'s
 denial exit code `2` into `1`. Codex treats only the exact value `2` as a
 block, so the protected tool still executes.
 
