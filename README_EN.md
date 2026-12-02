@@ -29,7 +29,7 @@ The target embedding service must provide `/health`, `/info`, and `/embed`. The 
 ## Installation
 
 1. Place this directory in the target project. The default directory structure is `<project>/文档/RAG/`.
-2. Prepare the Python environment according to `requirements.txt`.
+2. Use Python 3.14 and prepare the Python environment according to `requirements.txt`.
 3. Modify the example `session_id` and workspace root in `允许会话.json` according to the specified session.
 4. Create a Junction from `C:\Users\Cary\.codex\doc_rag` to this directory; replace the actual username according to the target machine.
 5. Install `hooks.json` as `C:\Users\Cary\.codex\hooks.json`, replacing the example paths according to the target machine's username and paths.
@@ -55,12 +55,10 @@ context_chars > 0
 
 When another session calls `doc_rag`, `PreToolUse` should return a rejection. When the specified session calls `rag_status` directly, it should return the SQLite status and embedding health status.
 
-The `PreToolUse` matcher must be
-`^mcp__doc_rag(?:::|__)?rag_.+$`. Codex treats matchers containing only
-letters, digits, underscores, and `|` as exact matches. Therefore `doc_rag`
-does not match an actual MCP tool name, and the hook is never started. This
-regex covers `mcp__doc_ragrag_status`, `mcp__doc_rag::rag_status`, and
-`mcp__doc_rag__rag_status`.
+The `PreToolUse` matcher must use the regular expression
+`^mcp__doc_rag(?:::|__)?rag_.+$`. A matcher containing only `doc_rag` is
+treated as an exact match, so it does not match actual MCP tool names and the
+hook never starts.
 
 # Technical Documentation SQLite RAG
 
@@ -133,6 +131,8 @@ The returned fields include:
 ```
 
 `fts_rank` is the BM25 ranking, `semantic_rank` is the Qwen3 cosine ranking, `rrf_score` is used for fused ranking, and `section_rerank_score` is the reranking score produced after the same Embedding-8B model encodes the complete section a second time. `line_start` and `line_end` can be used to return directly to the source document to verify the original text.
+
+The 8B model already provides strong reranking quality in our tests. When resources permit, a stronger reranking model such as Qwen3.8-27B is recommended. If using a generative AI model, disable thinking, control concurrency, or use a dedicated vLLM vector-model interface. These ideas are provided for further research, and pull requests are welcome.
 
 The default hybrid response returns:
 
@@ -279,7 +279,7 @@ The hook configuration enters the thread runtime environment when the Codex thre
 When a Windows session uses PowerShell to execute a command hook, `commandWindows` must begin with the PowerShell invocation operator `&`:
 
 ```json
-"commandWindows": "& \"C:\\Users\\Cary\\.codex\\doc_rag\\.venv\\Scripts\\python.exe\" \"C:\\Users\\Cary\\.codex\\doc_rag\\tool_guard.py\"; exit $LASTEXITCODE"
+"commandWindows": "& \"C:\\Users\\Cary\\.codex\\doc_rag\\.venv\\Scripts\\python.exe\" \"C:\\Users\\Cary\\.codex\\doc_rag\\session_hook.py\""
 ```
 
 If `&` is omitted, PowerShell treats the first quoted path as an expression and exits directly before Python starts. This appears in app-server as:
@@ -292,7 +292,10 @@ hook/started
 
 At this point, `session-hook.log` has no new entry because `session_hook.py` has not yet received stdin.
 
-If `; exit $LASTEXITCODE` is omitted, PowerShell converts Python's denial exit code `2` into `1`. Codex treats only the exact value `2` as a PreToolUse block, so the protected tool still executes.
+The `commandWindows` value for `PreToolUse` must also end with
+`; exit $LASTEXITCODE`. Otherwise, PowerShell converts `tool_guard.py`'s
+denial exit code `2` into `1`. Codex treats only the exact value `2` as a
+block, so the protected tool still executes.
 
 After modifying `hooks.json`, the corresponding `hooks.state.*.trusted_hash` in `config.toml` must be updated with the `currentHash` returned by app-server `hooks/list`, and `trustStatus=trusted` must be confirmed.
 Then run one successful Probe with a new thread; the success criteria are that hook/completed is `completed`, `session-hook.log` has a new entry, and the matching session has `context_chars > 0`.
@@ -331,13 +334,6 @@ MCP SDK 2.3.0
 markdown-it-py 4.3.0
 ```
 See `文档/RAG/requirements.txt` for the complete dependency versions.
-
-Install dependencies and run the regression tests:
-
-```powershell
-& '.\文档\RAG\.venv\Scripts\python.exe' -m pip install -r '.\文档\RAG\requirements.txt'
-& '.\文档\RAG\.venv\Scripts\python.exe' -m pytest '.\文档\RAG\tests'
-```
 
 ## Codex Integration Boundary
 

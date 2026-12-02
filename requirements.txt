@@ -1,7 +1,4 @@
-# 运行时依赖
+# Python 3.14
 mcp==2.3.0
 markdown-it-py==4.3.0
 numpy==2.5.2
-
-# 回归测试依赖
-pytest==9.1.1

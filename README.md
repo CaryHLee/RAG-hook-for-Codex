@@ -29,7 +29,7 @@
 ## 安装
 
 1. 将本目录放到目标工程，默认目录结构为 `<工程>/文档/RAG/`。
-2. 按 `requirements.txt` 准备 Python 环境。
+2. 使用 Python 3.14，并按 `requirements.txt` 准备 Python 环境。
 3. 按指定会话修改 `允许会话.json` 中的示例 `session_id` 和工作区根目录。
 4. 建立 `C:\Users\Cary\.codex\doc_rag` 到本目录的 Junction；实际用户名按目标机替换。
 5. 将 `hooks.json` 安装为 `C:\Users\Cary\.codex\hooks.json`，按目标机用户名和路径替换示例路径。
@@ -55,12 +55,9 @@ context_chars > 0
 
 其他会话调用 `doc_rag` 时，`PreToolUse` 应返回拒绝。指定会话直接调用 `rag_status`，应返回 SQLite 状态和 embedding 健康状态。
 
-`PreToolUse` 的 matcher 必须使用
-`^mcp__doc_rag(?:::|__)?rag_.+$`。Codex 对仅含字母、数字、下划线和
-`|` 的 matcher 使用完整精确匹配；`doc_rag` 不会匹配实际 MCP 工具名，
-导致 Hook 不执行。该正则同时覆盖当前运行时的
-`mcp__doc_ragrag_status`、`mcp__doc_rag::rag_status` 和
-`mcp__doc_rag__rag_status` 三种形式。
+`PreToolUse` 的 matcher 必须使用正则
+`^mcp__doc_rag(?:::|__)?rag_.+$`。仅写 `doc_rag` 会被 Codex 当作
+完整精确匹配，无法命中实际 MCP 工具名，导致 Hook 不执行。
 
 # 技术文档 SQLite RAG
 
@@ -137,6 +134,8 @@ float32 向量。
 ```
 
 `fts_rank` 是 BM25 排名，`semantic_rank` 是 Qwen3 余弦排名，`rrf_score` 用于融合排序，`section_rerank_score` 是同一 Embedding-8B 对完整章节二次编码后的精排分数。`line_start` 和 `line_end` 可直接回到源文档核对原文。
+
+实测 8B 模型的精排质量已经很好，如果有条件，推荐使用更好的模型做精排，如 Qwen3.8-27B 等。如果使用生成式人工智能模型，注意关掉 thinking、控制并发，或使用专门的 vllm 向量模型接口。此处提供思路，供读者继续研究，欢迎提交 PR。
 
 默认 hybrid 返回：
 
@@ -296,10 +295,10 @@ hook 配置在 Codex 线程创建时进入线程运行环境。已经运行的�
 ## Windows PowerShell 命令写法
 
 Windows 会话使用 PowerShell 执行命令 hook 时，`commandWindows` 必须以 PowerShell
-调用运算符 `&` 开头，并在末尾显式透传子进程退出码：
+调用运算符 `&` 开头：
 
 ```json
-"commandWindows": "& \"C:\\Users\\Cary\\.codex\\doc_rag\\.venv\\Scripts\\python.exe\" \"C:\\Users\\Cary\\.codex\\doc_rag\\tool_guard.py\"; exit $LASTEXITCODE"
+"commandWindows": "& \"C:\\Users\\Cary\\.codex\\doc_rag\\.venv\\Scripts\\python.exe\" \"C:\\Users\\Cary\\.codex\\doc_rag\\session_hook.py\""
 ```
 
 如果省略 `&`，PowerShell 会把第一个带引号的路径当作表达式，在 Python 启动前直接
@@ -313,8 +312,9 @@ hook/started
 
 此时 `session-hook.log` 没有新增记录，因为 `session_hook.py` 尚未收到 stdin。
 
-如果省略 `; exit $LASTEXITCODE`，Python 返回的拒绝码 `2` 会被 PowerShell
-折叠为 `1`。Codex 只将精确的 `2` 解释为 PreToolUse 阻断，因此工具仍会执行。
+`PreToolUse` 的 `commandWindows` 还必须在命令末尾追加 `; exit $LASTEXITCODE`。
+否则 `tool_guard.py` 返回的拒绝码 `2` 会被 PowerShell 折叠为 `1`；Codex 只将
+精确的 `2` 解释为阻断，因此受保护工具仍会执行。
 
 修改 `hooks.json` 后，必须以 app-server `hooks/list` 返回的 `currentHash` 更新
 `config.toml` 中对应 `hooks.state.*.trusted_hash`，确认 `trustStatus=trusted`。
@@ -355,13 +355,6 @@ MCP SDK 2.3.0
 markdown-it-py 4.3.0
 ```
 完整依赖版本见 `文档/RAG/requirements.txt`。
-
-安装并执行回归测试：
-
-```powershell
-& '.\文档\RAG\.venv\Scripts\python.exe' -m pip install -r '.\文档\RAG\requirements.txt'
-& '.\文档\RAG\.venv\Scripts\python.exe' -m pytest '.\文档\RAG\tests'
-```
 
 ## Codex 接入边界
 
