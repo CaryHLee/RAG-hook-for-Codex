@@ -1,0 +1,35 @@
+{
+  "description": "指定会话自动 RAG 与 doc_rag MCP 工具 ACL",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "doc_rag",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"C:\\Users\\Cary\\.codex\\doc_rag\\.venv\\Scripts\\python.exe\" \"C:\\Users\\Cary\\.codex\\doc_rag\\tool_guard.py\"",
+            "commandWindows": "& \"C:\\Users\\Cary\\.codex\\doc_rag\\.venv\\Scripts\\python.exe\" \"C:\\Users\\Cary\\.codex\\doc_rag\\tool_guard.py\"",
+            "timeout": 30,
+            "async": false,
+            "statusMessage": "校验 RAG 访问会话"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"C:\\Users\\Cary\\.codex\\doc_rag\\.venv\\Scripts\\python.exe\" \"C:\\Users\\Cary\\.codex\\doc_rag\\session_hook.py\"",
+            "commandWindows": "& \"C:\\Users\\Cary\\.codex\\doc_rag\\.venv\\Scripts\\python.exe\" \"C:\\Users\\Cary\\.codex\\doc_rag\\session_hook.py\"",
+            "timeout": 300,
+            "async": false,
+            "statusMessage": "自动检索项目文档",
+            "additionalContextLimit": 0
+          }
+        ]
+      }
+    ]
+  }
+}

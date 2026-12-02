@@ -1,0 +1,20 @@
+# Python runtime artifacts
+__pycache__/
+*.py[cod]
+.venv/
+
+# RAG runtime data
+*.db
+*.sqlite
+*.sqlite3
+logs/
+
+# Local secrets
+embedding_token
+.token
+
+# Editor and operating-system files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
