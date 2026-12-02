@@ -1,4 +1,4 @@
-[简体中文](使用说明.md) | [English](使用说明_EN.md)
+[简体中文](README.md) | [English](README_EN.md)
 
 A method for turning the technical documentation of a Vibe Coding project into a RAG that Codex searches after every user prompt, with forced injection through a Hook.
 
