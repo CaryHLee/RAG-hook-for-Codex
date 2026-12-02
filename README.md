@@ -55,6 +55,13 @@ context_chars > 0
 
 其他会话调用 `doc_rag` 时，`PreToolUse` 应返回拒绝。指定会话直接调用 `rag_status`，应返回 SQLite 状态和 embedding 健康状态。
 
+`PreToolUse` 的 matcher 必须使用
+`^mcp__doc_rag(?:::|__)?rag_.+$`。Codex 对仅含字母、数字、下划线和
+`|` 的 matcher 使用完整精确匹配；`doc_rag` 不会匹配实际 MCP 工具名，
+导致 Hook 不执行。该正则同时覆盖当前运行时的
+`mcp__doc_ragrag_status`、`mcp__doc_rag::rag_status` 和
+`mcp__doc_rag__rag_status` 三种形式。
+
 # 技术文档 SQLite RAG
 
 ## 索引对象
@@ -289,10 +296,10 @@ hook 配置在 Codex 线程创建时进入线程运行环境。已经运行的�
 ## Windows PowerShell 命令写法
 
 Windows 会话使用 PowerShell 执行命令 hook 时，`commandWindows` 必须以 PowerShell
-调用运算符 `&` 开头：
+调用运算符 `&` 开头，并在末尾显式透传子进程退出码：
 
 ```json
-"commandWindows": "& \"C:\\Users\\Cary\\.codex\\doc_rag\\.venv\\Scripts\\python.exe\" \"C:\\Users\\Cary\\.codex\\doc_rag\\session_hook.py\""
+"commandWindows": "& \"C:\\Users\\Cary\\.codex\\doc_rag\\.venv\\Scripts\\python.exe\" \"C:\\Users\\Cary\\.codex\\doc_rag\\tool_guard.py\"; exit $LASTEXITCODE"
 ```
 
 如果省略 `&`，PowerShell 会把第一个带引号的路径当作表达式，在 Python 启动前直接
@@ -305,6 +312,9 @@ hook/started
 ```
 
 此时 `session-hook.log` 没有新增记录，因为 `session_hook.py` 尚未收到 stdin。
+
+如果省略 `; exit $LASTEXITCODE`，Python 返回的拒绝码 `2` 会被 PowerShell
+折叠为 `1`。Codex 只将精确的 `2` 解释为 PreToolUse 阻断，因此工具仍会执行。
 
 修改 `hooks.json` 后，必须以 app-server `hooks/list` 返回的 `currentHash` 更新
 `config.toml` 中对应 `hooks.state.*.trusted_hash`，确认 `trustStatus=trusted`。
@@ -345,6 +355,13 @@ MCP SDK 2.3.0
 markdown-it-py 4.3.0
 ```
 完整依赖版本见 `文档/RAG/requirements.txt`。
+
+安装并执行回归测试：
+
+```powershell
+& '.\文档\RAG\.venv\Scripts\python.exe' -m pip install -r '.\文档\RAG\requirements.txt'
+& '.\文档\RAG\.venv\Scripts\python.exe' -m pytest '.\文档\RAG\tests'
+```
 
 ## Codex 接入边界
 

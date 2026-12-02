@@ -3,12 +3,12 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "doc_rag",
+        "matcher": "^mcp__doc_rag(?:::|__)?rag_.+$",
         "hooks": [
           {
             "type": "command",
             "command": "\"C:\\Users\\Cary\\.codex\\doc_rag\\.venv\\Scripts\\python.exe\" \"C:\\Users\\Cary\\.codex\\doc_rag\\tool_guard.py\"",
-            "commandWindows": "& \"C:\\Users\\Cary\\.codex\\doc_rag\\.venv\\Scripts\\python.exe\" \"C:\\Users\\Cary\\.codex\\doc_rag\\tool_guard.py\"",
+            "commandWindows": "& \"C:\\Users\\Cary\\.codex\\doc_rag\\.venv\\Scripts\\python.exe\" \"C:\\Users\\Cary\\.codex\\doc_rag\\tool_guard.py\"; exit $LASTEXITCODE",
             "timeout": 30,
             "async": false,
             "statusMessage": "校验 RAG 访问会话"

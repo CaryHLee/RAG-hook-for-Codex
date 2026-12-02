@@ -55,6 +55,13 @@ context_chars > 0
 
 When another session calls `doc_rag`, `PreToolUse` should return a rejection. When the specified session calls `rag_status` directly, it should return the SQLite status and embedding health status.
 
+The `PreToolUse` matcher must be
+`^mcp__doc_rag(?:::|__)?rag_.+$`. Codex treats matchers containing only
+letters, digits, underscores, and `|` as exact matches. Therefore `doc_rag`
+does not match an actual MCP tool name, and the hook is never started. This
+regex covers `mcp__doc_ragrag_status`, `mcp__doc_rag::rag_status`, and
+`mcp__doc_rag__rag_status`.
+
 # Technical Documentation SQLite RAG
 
 ## Indexed Objects
@@ -272,7 +279,7 @@ The hook configuration enters the thread runtime environment when the Codex thre
 When a Windows session uses PowerShell to execute a command hook, `commandWindows` must begin with the PowerShell invocation operator `&`:
 
 ```json
-"commandWindows": "& \"C:\\Users\\Cary\\.codex\\doc_rag\\.venv\\Scripts\\python.exe\" \"C:\\Users\\Cary\\.codex\\doc_rag\\session_hook.py\""
+"commandWindows": "& \"C:\\Users\\Cary\\.codex\\doc_rag\\.venv\\Scripts\\python.exe\" \"C:\\Users\\Cary\\.codex\\doc_rag\\tool_guard.py\"; exit $LASTEXITCODE"
 ```
 
 If `&` is omitted, PowerShell treats the first quoted path as an expression and exits directly before Python starts. This appears in app-server as:
@@ -284,6 +291,8 @@ hook/started
 ```
 
 At this point, `session-hook.log` has no new entry because `session_hook.py` has not yet received stdin.
+
+If `; exit $LASTEXITCODE` is omitted, PowerShell converts Python's denial exit code `2` into `1`. Codex treats only the exact value `2` as a PreToolUse block, so the protected tool still executes.
 
 After modifying `hooks.json`, the corresponding `hooks.state.*.trusted_hash` in `config.toml` must be updated with the `currentHash` returned by app-server `hooks/list`, and `trustStatus=trusted` must be confirmed.
 Then run one successful Probe with a new thread; the success criteria are that hook/completed is `completed`, `session-hook.log` has a new entry, and the matching session has `context_chars > 0`.
@@ -322,6 +331,13 @@ MCP SDK 2.3.0
 markdown-it-py 4.3.0
 ```
 See `文档/RAG/requirements.txt` for the complete dependency versions.
+
+Install dependencies and run the regression tests:
+
+```powershell
+& '.\文档\RAG\.venv\Scripts\python.exe' -m pip install -r '.\文档\RAG\requirements.txt'
+& '.\文档\RAG\.venv\Scripts\python.exe' -m pytest '.\文档\RAG\tests'
+```
 
 ## Codex Integration Boundary
 
