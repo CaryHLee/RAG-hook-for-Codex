@@ -276,7 +276,11 @@ The hook configuration enters the thread runtime environment when the Codex thre
 
 ## Windows PowerShell Command Syntax
 
-When a Windows session uses PowerShell to execute a command hook, `commandWindows` must begin with the PowerShell invocation operator `&` and explicitly propagate the child process exit code:
+When a Windows session uses PowerShell to execute a command hook, `commandWindows` must begin with the PowerShell invocation operator `&`. Configure `UserPromptSubmit`'s `session_hook.py` and `PreToolUse`'s `tool_guard.py` separately:
+
+```json
+"commandWindows": "& \"C:\\Users\\Cary\\.codex\\doc_rag\\.venv\\Scripts\\python.exe\" \"C:\\Users\\Cary\\.codex\\doc_rag\\session_hook.py\""
+```
 
 ```json
 "commandWindows": "& \"C:\\Users\\Cary\\.codex\\doc_rag\\.venv\\Scripts\\python.exe\" \"C:\\Users\\Cary\\.codex\\doc_rag\\tool_guard.py\"; exit $LASTEXITCODE"
@@ -290,11 +294,11 @@ hook/started
 → entries=[{kind:error,text:"hook exited with code 1"}]
 ```
 
-At this point, `tool_guard.py` has not yet received stdin.
+At this point, neither `session_hook.py` nor `tool_guard.py` has received stdin.
 
-If `; exit $LASTEXITCODE` is omitted, PowerShell converts `tool_guard.py`'s
-denial exit code `2` into `1`. Codex treats only the exact value `2` as a
-block, so the protected tool still executes.
+If `PreToolUse`'s `tool_guard.py` omits `; exit $LASTEXITCODE`, PowerShell
+converts its denial exit code `2` into `1`. Codex treats only the exact value
+`2` as a block, so the protected tool still executes.
 
 After modifying `hooks.json`, the corresponding `hooks.state.*.trusted_hash` in `config.toml` must be updated with the `currentHash` returned by app-server `hooks/list`, and `trustStatus=trusted` must be confirmed.
 Then run one successful Probe with a new thread; the success criteria are that hook/completed is `completed`, `session-hook.log` has a new entry, and the matching session has `context_chars > 0`.

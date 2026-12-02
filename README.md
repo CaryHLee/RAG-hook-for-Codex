@@ -295,7 +295,12 @@ hook 配置在 Codex 线程创建时进入线程运行环境。已经运行的�
 ## Windows PowerShell 命令写法
 
 Windows 会话使用 PowerShell 执行命令 hook 时，`commandWindows` 必须以 PowerShell
-调用运算符 `&` 开头，并在末尾显式透传子进程退出码：
+调用运算符 `&` 开头。`UserPromptSubmit` 的 `session_hook.py` 和
+`PreToolUse` 的 `tool_guard.py` 应分别配置：
+
+```json
+"commandWindows": "& \"C:\\Users\\Cary\\.codex\\doc_rag\\.venv\\Scripts\\python.exe\" \"C:\\Users\\Cary\\.codex\\doc_rag\\session_hook.py\""
+```
 
 ```json
 "commandWindows": "& \"C:\\Users\\Cary\\.codex\\doc_rag\\.venv\\Scripts\\python.exe\" \"C:\\Users\\Cary\\.codex\\doc_rag\\tool_guard.py\"; exit $LASTEXITCODE"
@@ -310,11 +315,11 @@ hook/started
 → entries=[{kind:error,text:"hook exited with code 1"}]
 ```
 
-此时 `tool_guard.py` 尚未收到 stdin。
+此时 `session_hook.py` 或 `tool_guard.py` 尚未收到 stdin。
 
-如果省略 `; exit $LASTEXITCODE`，`tool_guard.py` 返回的拒绝码 `2` 会被
-PowerShell 折叠为 `1`；Codex 只将精确的 `2` 解释为阻断，因此受保护工具
-仍会执行。
+`PreToolUse` 的 `tool_guard.py` 如果省略 `; exit $LASTEXITCODE`，返回的拒绝码
+`2` 会被 PowerShell 折叠为 `1`；Codex 只将精确的 `2` 解释为阻断，因此
+受保护工具仍会执行。
 
 修改 `hooks.json` 后，必须以 app-server `hooks/list` 返回的 `currentHash` 更新
 `config.toml` 中对应 `hooks.state.*.trusted_hash`，确认 `trustStatus=trusted`。
