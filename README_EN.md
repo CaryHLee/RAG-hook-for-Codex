@@ -276,14 +276,10 @@ The hook configuration enters the thread runtime environment when the Codex thre
 
 ## Windows PowerShell Command Syntax
 
-When a Windows session uses PowerShell to execute a command hook, `commandWindows` must begin with the PowerShell invocation operator `&`. Configure `UserPromptSubmit`'s `session_hook.py` and `PreToolUse`'s `tool_guard.py` separately:
+When a Windows session uses PowerShell to execute a command hook, `commandWindows` must begin with the PowerShell invocation operator `&`:
 
 ```json
 "commandWindows": "& \"C:\\Users\\Cary\\.codex\\doc_rag\\.venv\\Scripts\\python.exe\" \"C:\\Users\\Cary\\.codex\\doc_rag\\session_hook.py\""
-```
-
-```json
-"commandWindows": "& \"C:\\Users\\Cary\\.codex\\doc_rag\\.venv\\Scripts\\python.exe\" \"C:\\Users\\Cary\\.codex\\doc_rag\\tool_guard.py\"; exit $LASTEXITCODE"
 ```
 
 If `&` is omitted, PowerShell treats the first quoted path as an expression and exits directly before Python starts. This appears in app-server as:
@@ -294,7 +290,16 @@ hook/started
 → entries=[{kind:error,text:"hook exited with code 1"}]
 ```
 
-At this point, neither `session_hook.py` nor `tool_guard.py` has received stdin.
+At this point, `session-hook.log` has no new entry because `session_hook.py` has not yet received stdin.
+
+The `commandWindows` value for `PreToolUse` must explicitly propagate the child process exit code:
+
+```json
+"commandWindows": "& \"C:\\Users\\Cary\\.codex\\doc_rag\\.venv\\Scripts\\python.exe\" \"C:\\Users\\Cary\\.codex\\doc_rag\\tool_guard.py\"; exit $LASTEXITCODE"
+```
+
+If `PreToolUse` omits `&`, it also fails before Python starts; at this point,
+`tool_guard.py` has not yet received stdin.
 
 If `PreToolUse`'s `tool_guard.py` omits `; exit $LASTEXITCODE`, PowerShell
 converts its denial exit code `2` into `1`. Codex treats only the exact value

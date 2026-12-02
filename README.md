@@ -295,15 +295,10 @@ hook 配置在 Codex 线程创建时进入线程运行环境。已经运行的�
 ## Windows PowerShell 命令写法
 
 Windows 会话使用 PowerShell 执行命令 hook 时，`commandWindows` 必须以 PowerShell
-调用运算符 `&` 开头。`UserPromptSubmit` 的 `session_hook.py` 和
-`PreToolUse` 的 `tool_guard.py` 应分别配置：
+调用运算符 `&` 开头：
 
 ```json
 "commandWindows": "& \"C:\\Users\\Cary\\.codex\\doc_rag\\.venv\\Scripts\\python.exe\" \"C:\\Users\\Cary\\.codex\\doc_rag\\session_hook.py\""
-```
-
-```json
-"commandWindows": "& \"C:\\Users\\Cary\\.codex\\doc_rag\\.venv\\Scripts\\python.exe\" \"C:\\Users\\Cary\\.codex\\doc_rag\\tool_guard.py\"; exit $LASTEXITCODE"
 ```
 
 如果省略 `&`，PowerShell 会把第一个带引号的路径当作表达式，在 Python 启动前直接
@@ -315,7 +310,16 @@ hook/started
 → entries=[{kind:error,text:"hook exited with code 1"}]
 ```
 
-此时 `session_hook.py` 或 `tool_guard.py` 尚未收到 stdin。
+此时 `session-hook.log` 没有新增记录，因为 `session_hook.py` 尚未收到 stdin。
+
+`PreToolUse` 的 `commandWindows` 还必须在末尾显式透传子进程退出码：
+
+```json
+"commandWindows": "& \"C:\\Users\\Cary\\.codex\\doc_rag\\.venv\\Scripts\\python.exe\" \"C:\\Users\\Cary\\.codex\\doc_rag\\tool_guard.py\"; exit $LASTEXITCODE"
+```
+
+如果 `PreToolUse` 省略 `&`，同样会在 Python 启动前失败；此时 `tool_guard.py`
+尚未收到 stdin。
 
 `PreToolUse` 的 `tool_guard.py` 如果省略 `; exit $LASTEXITCODE`，返回的拒绝码
 `2` 会被 PowerShell 折叠为 `1`；Codex 只将精确的 `2` 解释为阻断，因此
